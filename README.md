@@ -3,7 +3,7 @@
 Rattestations lets a data owner check a program's formal guarantee and an AWS Nitro Enclave attestation before sending input.
 The example uses Rattle's `cat` program. Its contract limits reads to stdin and writes to stdout, and requires a complete copy on successful exit.
 
-**Research prototype.** Use trusted build inputs and public test data. Rattle is a research preview with [known limitations](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/docs/THREAT_MODEL.md).
+**Research prototype.** Use trusted build inputs and public test data. Rattle is a research preview with [known limitations](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/docs/THREAT_MODEL.md).
 
 ## Get started
 
@@ -21,7 +21,7 @@ The tests use a signed AWS sample and simulated sessions. One integration test a
 
 ## Build a proved program
 
-Git pins [the Rattle fork](https://github.com/bufoverflow/rattle/tree/codex/portable-certificates) at [`cfe6a51a79b5`](https://github.com/bufoverflow/rattle/commit/cfe6a51a79b5478c3b6e23221cd446abaf035c18) as a submodule.
+Git pins [the Rattle fork](https://github.com/bufoverflow/rattle) at [`51079fcb101c`](https://github.com/bufoverflow/rattle/commit/51079fcb101cdf3c41ac8574f17c741d974c81a8) as a submodule.
 Fetch it on the x86-64 Linux build host and verifier.
 
 ```sh
@@ -30,7 +30,7 @@ git submodule update --init -- third_party/rattle
 git submodule status
 ```
 
-The producer and Bazel replay verifier follow [Rattle's bootstrap guide](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/README.md#building-from-source) in `third_party/rattle/rattle`.
+The producer and Bazel replay verifier follow [Rattle's bootstrap guide](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/README.md#building-from-source) in `third_party/rattle/rattle`.
 Check for `third_party/rattle/rattle/build/rattle` first. Bootstrapping takes hours.
 Then run these commands from the Rattestations root.
 
@@ -46,7 +46,7 @@ The verifier embeds its own copy of the integration and checks the submodule rev
 
 ## Check a portable certificate
 
-The [standalone checker](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/certificates/README.md) rechecks AnTT modules and regenerates the exact ELF using Rattle's small backend.
+The [standalone checker](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/certificates/README.md) rechecks AnTT modules and regenerates the exact ELF using Rattle's small backend.
 This path needs the pinned definitions, AnTT tools and Bubblewrap on x86-64 Linux. The verifier can run offline without Bazel or a bootstrapped Rattle compiler.
 
 ```sh
@@ -69,6 +69,6 @@ See the [Nitro walkthrough](docs/nitro.md) for EIF packaging, launch and verific
 
 ## Updating Rattle
 
-Check out the reviewed upstream commit in `third_party/rattle`. Commit the updated submodule reference locally and update the documentation links.
+Check out a reviewed commit from the fork’s `main` branch in `third_party/rattle`. Commit the updated submodule reference locally and update the documentation links.
 Run the tests and both proof builds on Linux. Review the new compiler, logic and library inputs before you replace any approved grants.
 Keep deployment keys and verifier policies outside the repository.
