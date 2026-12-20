@@ -30,6 +30,23 @@ type build struct {
 	claims map[string]string
 }
 
+func candidate(workspace, target, bundle string, requireClaims bool) (build, error) {
+	if bundle == "" {
+		return replay(workspace, target, requireClaims)
+	}
+	if workspace != "" {
+		return build{}, errors.New("-bundle uses the pinned checker and cannot be combined with -workspace")
+	}
+	if !binaryLabel.MatchString(target) {
+		return build{}, errors.New("provide a -target of the form //package:binary")
+	}
+	pinned, err := rattle.PinnedWorkspace()
+	if err != nil {
+		return build{}, err
+	}
+	return checkBundle(pinned, target, bundle)
+}
+
 // Replay before generating the challenge. A cold proof build can take much
 // longer than an NSM signing certificate lives. Only local policy selects
 // a workspace or label, and each invocation gets a new Bazel output base.
@@ -85,6 +102,7 @@ func run() error {
 		}
 	}
 	workspace := flag.String("workspace", "", "override the pinned submodule with a trusted Rattle Bazel workspace")
+	bundle := flag.String("bundle", "", "check init and proof.cert from this directory without a Bazel build")
 	target := flag.String("target", "", "approved //package:binary")
 	dir := flag.String("policy", "", "trusted policy directory produced by build_eif.py")
 	addr := flag.String("addr", "", "TCP relay host:port")
@@ -106,7 +124,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	proved, err := replay(*workspace, *target, false)
+	proved, err := candidate(*workspace, *target, *bundle, false)
 	if err != nil {
 		return err
 	}
@@ -140,6 +158,7 @@ func release(addr string, policy session.Policy, proved session.Artifacts, input
 func runProofPolicy(mode string, args []string) error {
 	flags := flag.NewFlagSet("verify "+mode, flag.ContinueOnError)
 	workspace := flags.String("workspace", "", "override the pinned submodule with a trusted Rattle Bazel workspace")
+	bundle := flags.String("bundle", "", "check init and proof.cert from this directory without a Bazel build")
 	target := flags.String("target", "", "candidate //package:binary")
 	action := flags.String("action", "", "requested operation on verifier input")
 	blobs := flags.String("blobs", "", "local directory of AWS kernel and bootstrap files")
@@ -174,7 +193,7 @@ func runProofPolicy(mode string, args []string) error {
 			return err
 		}
 	}
-	proved, err := replay(*workspace, *target, true)
+	proved, err := candidate(*workspace, *target, *bundle, true)
 	if err != nil {
 		return err
 	}

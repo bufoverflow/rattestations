@@ -145,6 +145,62 @@ class BuildTest(unittest.TestCase):
                 self.assertNotEqual(before["Measurements"][pcr], after["Measurements"][pcr])
         self.assertFalse(self.args.out.exists())
 
+    def test_portable_proof_reference(self):
+        target = "//tests/programs/cat:cat"
+        spec = json.dumps({"format": "rattle-claim-v1", "target": target}).encode()
+        self.args.spec.write_bytes(spec)
+        reference = {
+            "format": "rattle-cert-ref-v1",
+            "backend": "rattle-mini-x86_64-linux-v1",
+            "target": target,
+            "init_sha384": hashlib.sha384(elf()).hexdigest(),
+            "spec_sha384": hashlib.sha384(spec).hexdigest(),
+            "certificate_sha384": hashlib.sha384(b"certificate A").hexdigest(),
+        }
+
+        def write(**changes):
+            data = json.dumps(reference | changes, sort_keys=True, separators=(",", ":")).encode()
+            self.args.proof.write_bytes(data)
+            return data
+
+        data = write()
+        boot, app, policy, _ = build_eif.ramdisks(self.args)
+        self.assertEqual(unpack(app)["rootfs/proof.cert"][1], data)
+        self.assertEqual(policy["proof.cert"], data)
+        original = self.measure()["Measurements"]
+        write(certificate_sha384=hashlib.sha384(b"certificate B").hexdigest())
+        updated = self.measure()["Measurements"]
+        self.assertEqual(original["PCR1"], updated["PCR1"])
+        for index in ("PCR0", "PCR2"):
+            self.assertNotEqual(original[index], updated[index])
+        for key in reference:
+            write(**{key: "changed"})
+            with self.assertRaises(ValueError):
+                build_eif.ramdisks(self.args)
+        write(extra="ignored")
+        with self.assertRaises(ValueError):
+            build_eif.ramdisks(self.args)
+
+    def test_reference_from_pinned_checker(self):
+        certificates = Path(__file__).resolve().parents[1] / "third_party/rattle/rattle/certificates"
+        if not (certificates / "rattle-cert").is_file():
+            self.skipTest("initialize the Rattle submodule for the certificate format test")
+        # Use the real evidence writer and local claim, with a fixture ELF and
+        # proof digest. This checks interoperability, not the proof itself.
+        subprocess.run([sys.executable, "-I", "-B", "-c", """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from certificate import ROOT, evidence, specification
+out = Path(sys.argv[2])
+evidence(out, specification(ROOT, "cat"), (out / "init").read_bytes(), "ab" * 48)
+""", certificates, self.args.init.parent], check=True)
+        self.args.proof = self.args.init.with_name("proof.ref")
+        _, app, _, _ = build_eif.ramdisks(self.args)
+        entries = unpack(app)
+        self.assertEqual(entries["rootfs/proof.cert"][1], self.args.proof.read_bytes())
+        self.assertEqual(entries["rootfs/spec"][1], self.args.spec.read_bytes())
+
     def test_measurements_and_atomic_output(self):
         def fake_build(command, **kwargs):
             self.assertEqual(command[0], "eif_build")

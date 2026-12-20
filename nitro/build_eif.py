@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import struct
 import subprocess
@@ -96,15 +97,34 @@ def references(args):
     init = read_executable(args.init)
     spec = read_artifact(args.spec, 16 * MIB)
     proof = read_artifact(args.proof, 64 * MIB)
-    with tarfile.open(fileobj=io.BytesIO(proof), mode="r:") as archive:
-        entry = archive.next()
-        if not entry or entry.name != "verdict.json" or not entry.isfile() or entry.size > 4096:
-            raise ValueError("missing Rattle verdict manifest")
-        verdict = json.load(archive.extractfile(entry))
+    if proof.startswith(b"{"):
+        # Portable certificates travel separately. Only the checker's canonical
+        # reference enters the ramdisk, so proof size cannot enlarge the quote.
+        if len(proof) > 4096:
+            raise ValueError("oversized certificate reference")
+        verdict = json.loads(proof)
+        claim = json.loads(spec)
+        if (
+            set(verdict) != {"format", "backend", "target", "init_sha384", "spec_sha384", "certificate_sha384"}
+            or json.dumps(verdict, sort_keys=True, separators=(",", ":")).encode() != proof
+            or verdict["format"] != "rattle-cert-ref-v1"
+            or verdict["backend"] != "rattle-mini-x86_64-linux-v1"
+            or not isinstance(claim, dict) or claim.get("format") != "rattle-claim-v1"
+            or not isinstance(verdict["target"], str) or verdict["target"] != claim.get("target")
+            or not isinstance(verdict["certificate_sha384"], str)
+            or not re.fullmatch(r"[a-f0-9]{96}", verdict["certificate_sha384"])
+        ):
+            raise ValueError("invalid portable certificate reference")
+    else:
+        with tarfile.open(fileobj=io.BytesIO(proof), mode="r:") as archive:
+            entry = archive.next()
+            if not entry or entry.name != "verdict.json" or not entry.isfile() or entry.size > 4096:
+                raise ValueError("missing Rattle verdict manifest")
+            verdict = json.load(archive.extractfile(entry))
+        if not isinstance(verdict, dict) or verdict.get("format") != "rattle-attestation-v1":
+            raise ValueError("unsupported Rattle verdict manifest")
     if (
-        not isinstance(verdict, dict)
-        or verdict.get("format") != "rattle-attestation-v1"
-        or verdict.get("init_sha384") != hashlib.sha384(init).hexdigest()
+        verdict.get("init_sha384") != hashlib.sha384(init).hexdigest()
         or verdict.get("spec_sha384") != hashlib.sha384(spec).hexdigest()
     ):
         raise ValueError("Rattle verdict does not match the supplied ELF and specification")
@@ -191,8 +211,10 @@ def build(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("init", "shim", "spec", "proof"):
+    for name in ("init", "shim", "spec"):
         parser.add_argument(f"--{name}", type=Path, required=True, metavar="FILE")
+    parser.add_argument("--proof", type=Path, required=True, metavar="FILE",
+                        help="Bazel replay archive or portable checker's proof.ref")
     parser.add_argument("--blobs", type=Path, required=True, help="AWS x86_64 Nitro CLI blobs")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--out", type=Path, help="new output directory")

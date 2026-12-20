@@ -2,9 +2,14 @@
 
 This x86-64 Linux proof of concept binds a Rattle executable and its contracts to an AWS Nitro attestation.
 The verifier checks the proof and the signed measurements before it sends application input over TLS 1.3.
-The example uses [cat](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/cat/src/main.rt), whose contract describes its reads and writes.
+The example uses [cat](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/tests/programs/cat/src/main.rt), whose contract describes its reads and writes.
 
 ## What the verifier checks
+
+Choose a proof path before you build the image. [Portable certificates](#portable-certificates) use the fork's small backend and both AnTT kernels.
+The default Bazel replay path supports the original executable, including optimized builds.
+
+### Bazel replay
 
 The [Bazel aspect](../integrations/rattle/attestation.bzl) requires a whole-program verdict.
 It rejects foreign binaries, unproved targets, extra axioms and excluded program modules.
@@ -16,11 +21,13 @@ It exports three files.
 | `cat.spec` (Φ) | Deterministic tar archive of the program sources with inline contracts and the files that Rattle reads for its specifications. |
 | `cat.proof.cert` | Deterministic tar archive of the program's AnTT proof sources and `verdict.json`, which names the target and hashes the ELF and Φ. |
 
-Rattle checks AnTT proofs as part of its [whole-program build](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/bazel/proofs.bzl).
+Rattle checks AnTT proofs as part of its [whole-program build](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/bazel/proofs.bzl).
 The certificate supplies the program's proof inputs. Replay also requires a trusted checkout with the dependencies and compiler.
 The verifier rebuilds the approved target with a fresh Bazel output base before it requests a short-lived quote.
 It compares the resulting artifacts with the local policy and the bytes from the enclave.
 It never extracts an archive from the network.
+
+### Shared attestation protocol
 
 The AWS bootstrap runs as PID 1, loads the NSM driver and starts `/shim` inside the application root.
 The shim opens a vsock listener on port 5000 and creates an Ed25519 key for each connection.
@@ -32,7 +39,7 @@ It requests a signed document from `/dev/nsm` with these fields.
 | `public_key` | 32 raw bytes of the ephemeral Ed25519 public key |
 | `user_data` | 48 raw bytes of `SHA-384(Φ || SHA-384(init))` |
 
-The signed commitment fits in `user_data`. PCR2 covers the full proof archive, Φ, the ELF, the shim and the application layout.
+The signed commitment fits in `user_data`. PCR2 covers Φ, the ELF, the shim, the application layout and the proof archive or certificate reference.
 The relay can read these public artifacts. Keep secrets out of source files and proofs.
 
 The verifier pins the commercial AWS Nitro Root-G1 fingerprint and checks the X.509 path and COSE_Sign1 ES384 signature.
@@ -42,25 +49,81 @@ The exact-build policy requires PCR8 and a successful image signature check for 
 TLS authenticates the enclave through possession of the signed key. This protocol uses a custom verifier for the AnTT check.
 See [AWS document validation](https://docs.aws.amazon.com/enclaves/latest/user/verify-root.html) and [PCR definitions](https://docs.aws.amazon.com/enclaves/latest/user/set-up-attestation.html).
 
-## Certificate checking
+## Portable certificates
 
-The verifier runs a new Rattle proof build before it asks for a quote.
-The current `proof.cert` contains proof sources and a manifest. Its hashes alone cannot establish the theorem or its connection to the executable.
+The pinned [Rattle checker](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/certificates/README.md) checks an approved claim and a complete set of AnTT modules.
+It runs [the rechecker](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/bootstrap/recheck/README.md) with both kernels inside Bubblewrap.
+The small backend regenerates the executable from the proved intermediate representation. The verifier requires an exact byte match.
+The rechecker supports `Claim {0, 0}` and excludes async code, assembly functions and foreign functions.
 
-Rattle already includes [a recheck workflow](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/bootstrap/recheck/README.md).
-It checks a claim and its proof with [AnTT and `antt-core`](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/docs/core-checker.md).
-A small backend then compiles the proved intermediate representation (MIR).
-The workflow supports `Claim {0, 0}` and excludes async code, assembly functions and foreign functions.
+### Prepare and export
 
-A future portable certificate could supply the complete proof inputs to an isolated checker on the verifier.
-The checker would validate a locally approved claim and reproduce the exact ELF using that backend.
-Optimized builds would need their own verifiable link from the proved MIR to the attested bytes.
-The current verifier uses local replay for both builds. The enclave shim has no proof checker.
+Initialize [the pinned fork](../README.md#build-a-proved-program) on both x86-64 Linux machines.
+Install Python 3.11 or newer, GNU utilities, Bash, Rust with the pinned toolchain and Bubblewrap with unprivileged user namespaces.
+Build the checker tools on both hosts. Reserve disk and memory for proof rechecking, and enforce an external resource limit.
+
+```sh
+make checker-tools
+make build
+```
+
+Only the producer needs a bootstrapped Rattle compiler and Bazel. Install the AWS image tools from [the build instructions](#build-the-example) on that host.
+Run the following commands from the repository root.
+
+```sh
+make portable
+bundle=build/portable
+python3 nitro/build_eif.py --init "$bundle/init" --spec "$bundle/spec" \
+  --proof "$bundle/proof.ref" --shim build/shim \
+  --blobs /usr/share/nitro_enclaves/blobs --out build/portable-release
+```
+
+Deploy `build/portable-release/app.eif` and [start the relay](#launch-and-verify).
+The image contains the regenerated ELF, a canonical claim manifest and the compact `proof.ref` in the existing `/proof.cert` slot.
+The reference carries SHA-384 hashes of the entire certificate, ELF and claim manifest. PCR2 measures the reference.
+The full certificate can exceed the 64 MiB evidence limit, so distribute it separately.
+
+### Check and authorize
+
+Transfer only `init` and the full `proof.cert` into `build/portable/` on the verifier.
+Keep the kernel files, shim, checker and policy under the data owner's control.
+The optional first command checks the certificate without connecting to Nitro.
+
+```bash
+make check-portable
+verify=build/verify
+common=(-bundle build/portable -target //tests/programs/cat:cat
+        -blobs /usr/share/nitro_enclaves/blobs -shim build/shim -action copy-stdin)
+"$verify" propose "${common[@]}" > cat.proposed.json
+cat cat.proposed.json
+```
+
+Review the [approved claim](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/bootstrap/recheck/claims/cat.antt), its definitions, platform and grant before installation.
+Portable grants pin the claim manifest, Rattle revision and hashes of both local AnTT binaries.
+A grant issued for Bazel replay cannot authorize the portable path.
+
+```bash
+install -m 600 cat.proposed.json cat.approved.json
+"$verify" check "${common[@]}" -proof-policy cat.approved.json
+printf 'hello\n' | "$verify" authorize "${common[@]}" -proof-policy cat.approved.json -addr 127.0.0.1:5000
+```
+
+For an exact release, transfer the trusted `build/portable-release/policy/` through the data owner's policy store.
+Use the same bundle with the original release command.
+
+```sh
+printf 'hello\n' | build/verify -bundle build/portable -target //tests/programs/cat:cat \
+  -policy build/portable-release/policy -addr 127.0.0.1:5000
+```
+
+Each invocation rechecks the proof before requesting a nonce. The verifier uses only the checker's output copies for measurements and evidence comparison.
+A missing tool, failed proof, stale grant or mismatched ELF stops the operation.
+The verifier rejects `-workspace` with `-bundle`. It never falls back to replay on a failed certificate.
 
 ## Build the example
 
 On the trusted x86-64-v3 Linux build host and verifier, [initialize the pinned dependency](../README.md#build-a-proved-program).
-Follow the [Rattle bootstrap instructions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#building-from-source) in `third_party/rattle/rattle` on both.
+Follow the [Rattle bootstrap instructions](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/README.md#building-from-source) in `third_party/rattle/rattle` on both.
 Pin the checkout, compiler, Python 3, Go 1.26 or later, Bazel, AWS tools and kernel blobs across builds.
 Install `nitro-cli` and the [AWS EIF builder](https://github.com/aws/aws-nitro-enclaves-image-format/tree/v0.8.1/eif_build) on the build host.
 The builder accepts explicit ramdisks, which lets the packager fix every CPIO entry.
@@ -69,7 +132,7 @@ The builder accepts explicit ramdisks, which lets the packager fix every CPIO en
 cargo install --git https://github.com/aws/aws-nitro-enclaves-image-format --tag v0.8.1 eif_build
 ```
 
-Start at the repository root. The `checked=off` flag [disables imports of prechecked release results](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/bazel/checked.bzl).
+Start at the repository root. The `checked=off` flag [disables imports of prechecked release results](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/bazel/checked.bzl).
 Rattle checks the proofs locally.
 
 ```sh
@@ -127,7 +190,7 @@ The data owner can approve a property once and use it to decide which builds may
 The example grants `copy-stdin` to the `cat` crate. Each successful invocation sends one request.
 The verifier controls data release. It does not control who can connect to the relay.
 
-Review [the theorem](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/cat/proofs/Guarantee.antt) and [the I/O specification](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/cat/specs/Lib.antt).
+Review [the theorem](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/tests/programs/cat/proofs/Guarantee.antt) and [the I/O specification](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/tests/programs/cat/specs/Lib.antt).
 The theorem identifies the generated `main-guarantee` with the reviewed contract.
 
 The program may only read stdin and write stdout. Output follows the input in order, at most 4,096 bytes behind.
@@ -203,17 +266,17 @@ The verifier sends the raw nonce. The shim returns four frames in order, each wi
 | --- | --- |
 | COSE_Sign1 document | 16 KiB |
 | Φ | 16 MiB |
-| Proof certificate | 64 MiB |
+| Replay archive or portable proof reference | 64 MiB |
 | ELF | 64 MiB |
 
 TLS 1.3 then starts on the same stream. The request and response use the same length prefix inside TLS.
 The relay only copies bytes.
 
-The proof covers the Rattle child under its [machine assumptions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/backend/refinement/README.md).
+The proof covers the Rattle child under its [machine assumptions](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/compiler/backend/refinement/README.md).
 The trusted base also includes Nitro, the kernel, AWS bootstrap, Go shim, verifier and build tools.
 Rattle assumes Linux 6.18 behavior. The [AWS x86-64 kernel configuration](https://github.com/aws/aws-nitro-enclaves-cli/blob/main/blobs/x86_64/bzImage.config) identifies Linux 4.14.256.
 Compatibility with that model remains an assumption for each kernel and processor.
-Review the [research preview's known holes](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md) before you rely on the verdict.
+Review the [research preview's known holes](https://github.com/bufoverflow/rattle/blob/cfe6a51a79b5478c3b6e23221cd446abaf035c18/rattle/docs/THREAT_MODEL.md) before you rely on the verdict.
 
 ## Local checks
 
@@ -231,4 +294,4 @@ Neither runs the prover.
 
 The signature tests use an [AWS-signed debug document](https://github.com/aws-samples/aws-iot-validate-enclave-attestation/blob/main/validate_doc/att_doc_sample.bin) at its historical issue time.
 The session tests substitute the NSM boundary and use real TLS. The packaging tests simulate the AWS commands.
-A live run requires the compiler, AWS image tools and a Nitro-enabled parent.
+A live run needs a proved executable, AWS image tools and a Nitro-enabled parent.
