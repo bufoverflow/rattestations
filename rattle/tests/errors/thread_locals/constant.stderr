@@ -1,7 +1,0 @@
-error: a constant can't name a thread local
- --> constant.rt:9:36
-  |
-9 | pub const ESCAPES: &u8 = unsafe { &COUNT };
-  |                                    ^^^^^
-
-found 1 error

@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Algebra
-pub mod GoingDown
-pub mod IntegralRestrict
-pub mod IntegrallyClosed
-pub mod IsIntegral
-pub mod IsIntegralClosure

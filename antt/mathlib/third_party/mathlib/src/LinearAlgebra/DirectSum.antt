@@ -1,7 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Basis
-pub mod Finite
-pub mod Finsupp
-pub mod TensorProduct

@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Basic
-pub mod Galois
-pub mod HilbertTheory
-pub mod Ramification
-pub mod Unramified
-pub mod Valuation

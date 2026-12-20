@@ -1,2 +1,0 @@
-# It counts down from 999.
-1000 vectors::sum

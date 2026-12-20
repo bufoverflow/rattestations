@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod DescentData
-pub mod DescentDataAsCoalgebra
-pub mod DescentDataPrime
-pub mod IsPrestack
-pub mod IsStack
-pub mod Precoverage

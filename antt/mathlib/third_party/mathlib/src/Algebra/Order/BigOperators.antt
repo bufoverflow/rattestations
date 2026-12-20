@@ -1,7 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Expect
-pub mod Group
-pub mod GroupWithZero
-pub mod Ring

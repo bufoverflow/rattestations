@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Absorbs
-pub mod Basic
-pub mod BoundedOperation
-pub mod Constructions
-pub mod Hom
-pub mod Real

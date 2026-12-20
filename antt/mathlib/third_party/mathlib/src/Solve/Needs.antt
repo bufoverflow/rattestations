@@ -1,7 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
--- Translated from tools/port/base/solve/TrNeeds.lean, which is this library's own.
-
-pub Solver-needs : Unit {0}
-Solver-needs = tt

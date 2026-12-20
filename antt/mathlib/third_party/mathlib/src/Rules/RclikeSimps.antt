@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
--- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
-
--- The sets rclike_simps of all files.
-pub ruleset rc_like_simps = (mathlib.Analysis.Normed.Field.Basic.rclike_simps,
-    mathlib.Analysis.Normed.Group.Basic.rclike_simps,
-    mathlib.Analysis.Normed.Ring.Basic.rclike_simps, mathlib.Analysis.RcLike.Basic.rclike_simps,
-    mathlib.Analysis.RcLike.Lemmas.rclike_simps)

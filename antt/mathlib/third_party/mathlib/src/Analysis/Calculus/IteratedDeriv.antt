@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Analytic
-pub mod ConvergenceOnBall
-pub mod Defs
-pub mod FaaDiBruno
-pub mod Lemmas
-pub mod WithinZpow

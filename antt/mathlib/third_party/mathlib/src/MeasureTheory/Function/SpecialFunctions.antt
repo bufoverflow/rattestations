@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Arctan
-pub mod Basic
-pub mod Inner
-pub mod RcLike
-pub mod Sinc

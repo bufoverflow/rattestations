@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Basic
-pub mod Concrete
-pub mod CycleType
-pub mod Factors
-pub mod PossibleTypes

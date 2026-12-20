@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Directed
-pub mod MorphismProperty
-pub mod Open
-pub mod Over
-pub mod QuasiCompact
-pub mod Sigma

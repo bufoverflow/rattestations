@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Artinian
-pub mod Ideal
-pub mod Polynomial
-pub mod Radical
-pub mod Ring
-pub mod Semiprimary

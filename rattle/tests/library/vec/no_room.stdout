@@ -1,4 +1,0 @@
-allocate 32
-grow 32 to 64
-deallocate 64
-capacity 0

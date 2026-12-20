@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
--- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
-
--- Truth values, coded types, and the axiom of choice for them. The library `mathlib` mounts this
--- one, and passes on `Prop`, `Sets` and `eps` under `mathlib.Base`.
-pub mod Choice
-pub mod Prop
-pub mod Sets

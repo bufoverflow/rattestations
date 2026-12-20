@@ -1,7 +1,0 @@
-error: a type here has `Soot`, which is private
-  --> inferred.rt:19:10
-   |
-19 |     wipe(LinkedList::new());
-   |          ^^^^^^^^^^^^^^^^^
-
-found 1 error

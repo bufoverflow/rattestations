@@ -1,10 +1,8 @@
-# Working with this repository
+# Working with Rattestations
 
-Rattle is a Rust-like language whose contracts and proofs are written in AnTT, a proof assistant. Neither is Rust, Lean or Agda, so read the matching skill before you write any.
+Use `make test` and `make build` from the repository root.
+Keep the Bazel integration in `integrations/rattle/`. Git pins the upstream source in `third_party/rattle/`.
 
-| To write | Read |
-|---|---|
-| Rattle code, contracts or proofs (`.rt` files, `specs/`, `proofs/`) | [skills/rattle/SKILL.md](skills/rattle/SKILL.md), then the one below |
-| AnTT definitions or proofs (`.antt` files) | [skills/antt/SKILL.md](skills/antt/SKILL.md) |
-
-The compiler has to be [built from source](rattle/README.md#building-from-source) first, which takes hours. Check for `rattle/build/rattle` before you start that.
+Before writing Rattle code or contracts, read `third_party/rattle/skills/rattle/SKILL.md` and then `third_party/rattle/skills/antt/SKILL.md`.
+Before writing AnTT proofs, read the AnTT skill. See `third_party/rattle/AGENTS.md` for upstream instructions.
+Check for `third_party/rattle/rattle/build/rattle` before starting a compiler bootstrap, which takes hours.

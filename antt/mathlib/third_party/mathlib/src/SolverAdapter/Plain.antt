@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
--- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
-
--- The mode of a call that names none. No module that takes a mode may have it in scope.
-from mathlib.SolverAdapter.Shut use Mode, plain
-
-instance abbrev pub by_default : Mode
-by_default = plain

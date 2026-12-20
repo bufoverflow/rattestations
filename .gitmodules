@@ -1,0 +1,4 @@
+[submodule "third_party/rattle"]
+	path = third_party/rattle
+	url = https://github.com/anthropics/rattle.git
+	shallow = true

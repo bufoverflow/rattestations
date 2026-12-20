@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod ArithmeticGeometric
-pub mod Basic
-pub mod Fibonacci
-pub mod FloorPow
-pub mod Normed
-pub mod RcLike

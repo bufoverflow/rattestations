@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod AffineMap
-pub mod Cone
-pub mod ConvexSpace
-pub mod Hull
-pub mod Set
-pub mod Star

@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Allows
-pub mod Tags
-pub mod Floats
-pub mod Lemmas
-pub mod Sizes

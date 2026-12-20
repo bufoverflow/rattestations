@@ -1,1 +1,0 @@
-suc (suc zero)

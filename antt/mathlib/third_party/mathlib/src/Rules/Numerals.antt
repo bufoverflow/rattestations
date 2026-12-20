@@ -1,6 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
--- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
-
--- 5 ≡ 1, 2 ≤ 3 and the like, on ℕ and ℤ.
-pub ruleset numerals = (mathlib.Link.Numerals.numerals)

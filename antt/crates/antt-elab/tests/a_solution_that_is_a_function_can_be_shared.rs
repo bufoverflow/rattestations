@@ -1,1 +1,0 @@
-../../../third_party/smalltt/crates/antt-elab/tests/a_solution_that_is_a_function_can_be_shared.rs

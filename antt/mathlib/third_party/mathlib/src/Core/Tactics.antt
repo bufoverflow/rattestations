@@ -1,9 +1,0 @@
--- Copyright (c) 2022 Microsoft Corporation. All rights reserved.
--- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Leonardo de Moura, Mario Carneiro
--- Modified by Anthropic, 2026-12-13
-
-from mathlib.Prelude.Base use PUnit, Ω
-
-abbrev pub AutoParam⁰ᵖ : (α : Ω) (tactic : PUnit {0}) → Ω
-AutoParam⁰ᵖ α tactic = α

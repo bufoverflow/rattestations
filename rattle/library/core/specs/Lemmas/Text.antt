@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
--- About text.
-pub mod Utf8
-pub mod Characters
-pub mod Str
-pub mod Pattern

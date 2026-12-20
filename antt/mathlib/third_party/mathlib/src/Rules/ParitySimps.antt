@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
--- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
-
--- The sets parity_simps of all files.
-pub ruleset parity_simps = (mathlib.Algebra.Group.Int.Even.parity_simps,
-    mathlib.Algebra.Group.Nat.Even.parity_simps, mathlib.Algebra.Ring.Int.Parity.parity_simps,
-    mathlib.Algebra.Ring.Parity.parity_simps)

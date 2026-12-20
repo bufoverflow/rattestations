@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Algebra
-pub mod Defs
-pub mod Instances
-pub mod Module
-pub mod Ring

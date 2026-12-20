@@ -1,1 +1,0 @@
-osuc (esuc (osuc ezero))

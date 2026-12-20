@@ -1,7 +1,0 @@
--- Copyright (c) 2023 Lean FRO, LLC. All rights reserved.
--- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: David Thrane Christiansen, Kim Morrison
--- Modified by Anthropic, 2026-12-13
-
--- Wrapper recording that a wanted proof of statement `α` has been declared.
-pub record ProofWanted {ℓ} (α : Type ℓ) : Type 0 where

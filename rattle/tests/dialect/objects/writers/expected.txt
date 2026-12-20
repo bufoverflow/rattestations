@@ -1,6 +1,0 @@
-[ hello1 HELLO1 hello1]  hello1 Some(
-     hello1
-     hello1,
-)
-1:  HELLO1
-2: 7

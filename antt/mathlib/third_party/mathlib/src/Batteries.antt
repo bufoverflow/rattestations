@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Classes
-pub mod Control
-pub mod Data
-pub mod Logic
-pub mod Tactic
-pub mod Util

@@ -1,8 +1,0 @@
-ready 7
-drop 21
-ready 42
-drop 1
-ready 6
-canceling 1
-drop 2
-done

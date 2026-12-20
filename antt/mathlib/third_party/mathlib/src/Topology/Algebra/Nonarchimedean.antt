@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod AdicTopology
-pub mod Bases
-pub mod Basic
-pub mod Completion
-pub mod TotallyDisconnected

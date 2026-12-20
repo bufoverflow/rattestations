@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Icc
-pub mod Quotient
-pub mod Real
-pub mod Sphere
-pub mod UnitsOfNormedAlgebra

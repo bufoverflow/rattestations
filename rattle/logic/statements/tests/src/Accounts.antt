@@ -1,8 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
--- Functions whose specs bind the thread's account. Start at `Tour`.
-
-pub mod Guards
-pub mod Handles
-mod Tour

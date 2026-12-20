@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Basic
-pub mod CompletelyMetrizable
-pub mod ContinuousMap
-pub mod Real
-pub mod Uniformity
-pub mod Urysohn

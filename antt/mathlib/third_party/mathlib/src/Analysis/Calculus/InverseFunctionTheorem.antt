@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Analytic
-pub mod ApproximatesLinearOn
-pub mod ContDiff
-pub mod Deriv
-pub mod FDeriv
-pub mod FiniteDimensional

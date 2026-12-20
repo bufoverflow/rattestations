@@ -1,1 +1,0 @@
-../../third_party/unicode/tools/invisible-characters/invisible_characters.py

@@ -1,4 +1,0 @@
-copying: Some(24)
-localhost: Some(24)
-no-such-host.invalid: Some(24)
-Some(Some(10.0.0.1:80))

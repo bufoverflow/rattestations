@@ -1,1 +1,0 @@
-../../../../third_party/agda/crates/antt-elab/src/scope/blocks.rs

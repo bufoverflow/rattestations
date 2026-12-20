@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
--- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
-
--- Lean's `Subtype` is the dependent pair with a proof.
-from mathlib.Base.Prop use El, Ω
-
-abbrev pub Subtype {ℓ} : {α : Type ℓ} (p : α → Ω) → Type ℓ
-Subtype {α} p = (val : α) × El (p val)

@@ -1,1 +1,0 @@
-../../../third_party/smalltt/crates/antt/tests/meta_scaling_guard.rs

@@ -1,1 +1,0 @@
-../../../../third_party/lean4/crates/antt/tests/small_texts/grind_found.txt

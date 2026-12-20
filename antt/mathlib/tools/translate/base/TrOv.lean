@@ -1,1 +1,0 @@
-../../../third_party/lean4/overrides/translate/TrOv.lean

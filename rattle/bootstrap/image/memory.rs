@@ -1,1 +1,0 @@
-../../third_party/llvm-libc/bootstrap/image/memory.rs

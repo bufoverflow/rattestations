@@ -1,9 +1,0 @@
--- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
-
-pub mod Basic
-pub mod InjectiveProjective
-pub mod IsAlgClosed
-pub mod Isotypic
-pub mod Rank
-pub mod WedderburnArtin
