@@ -43,6 +43,7 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 
 ### Rattle
 
+- [AWS Nitro Enclaves](tools/nitro/README.md). Bind a Rattle proof to a Nitro attestation. [Authorize new builds](tools/nitro/README.md#proof-based-authorization) that prove the same approved I/O guarantee.
 - [A verified compiler](rattle/examples/exprc/README.md) from a small expression language to x86 executables. Its specification is just an interpreter, and its theorem is one line: when Linux loads and runs the bytes it emits, they print what the interpreter returns.
 - [A verified zlib](rattle/examples/zlib/README.md) that decompresses whole files about 1.5x as fast as libdeflate, the fastest unverified library in our preliminary benchmark. Three implementations meet the same 500-line specification, and even the inline AVX-512 assembly is proved.
 - [A verified ray tracer](rattle/examples/ray_tracer/README.md), proved from the physics over real numbers down to floating point, SIMD and threads. Its specification is proven to converge to the rendering equation, and the implementation is competitive with industry ray tracers on millions of shapes (preliminary).

@@ -24,6 +24,8 @@ label_flag(
 
 exports_files([
     "antt.BUILD.bazel",
+    "attestation.py",
+    "authorization.py",
     "check_antt.sh",
     "checked.sh",
     "hash_library.sh",
