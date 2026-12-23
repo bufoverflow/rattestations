@@ -1,0 +1,38 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+from Prim.Native.Nat use bit_and, ℕ
+from Rattle.delegate.specs.Policy use
+    Allowed, Decision, Subset, answer, permissions, resources, window
+from native.Bits use eq_of_test_bit-eq, test_bit, test_bit-bit_and
+from native.Bool use eqb
+from native.List use length
+from std.Bool use Bool, false, true, ◌&&◌
+from std.List use List
+from std.Logic use inl, inr
+from std.Path use ap, refl, ◌≡◌
+
+contained : (child parent : ℕ) → bit_and child parent ≡ child → Subset child parent
+contained c p same i held = grind_qf (test_bit-bit_and c p i, ap (λ n. test_bit n i) same)
+
+intersection : (child parent : ℕ) → Subset child parent → bit_and child parent ≡ child
+intersection c p subset =
+    eq_of_test_bit-eq _ _ λ i. grind_qf (test_bit-bit_and c p i, subset i)
+
+mod _ (bytes : List ℕ) where
+  abbrev accepts : Bool
+  accepts = eqb (length bytes) 16 && ((permissions bytes && window bytes) && resources bytes)
+
+  sound : accepts ≡ true → Allowed bytes
+  sound accepted = (grind_qf, contained _ _ grind_qf, contained _ _ grind_qf, grind_qf, grind_qf,
+      grind_qf, grind_qf, grind_qf, grind_qf, grind_qf, grind_qf, grind_qf, grind_qf)
+
+  complete : Allowed bytes → accepts ≡ true
+  complete (size, secrets, services, valid, files, starts, nonempty, ends, cpu, cpus, mem, memory, actions) =
+      grind_qf (intersection _ _ secrets, intersection _ _ services)
+
+  pub correct : Decision bytes (answer bytes)
+  correct = by_result accepts refl
+    where
+      by_result : (value : Bool) → accepts ≡ value → Decision bytes (answer bytes)
+      by_result true is = inl (grind_qf, sound is)
+      by_result false is = inr (grind_qf, λ allowed. absurd (cc (complete allowed)))

@@ -1,0 +1,60 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+pub mod Policy
+
+from Prim.Native.Nat use ℕ, ◌≤◌
+pub from Rattle.delegate.specs.Policy use answer, permissions, resources, window
+from Rattle.delegate.specs.Policy use Decision
+pub from Rattle.std.specs.System.Io use Own, all_calls
+from Rattle.std.specs.System.Io use Exchange, Reads, Writes, bytes_read, count_of
+from RattleIntegers.Integer use negsuc, pos
+from native.List use length
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use ◌⊎◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+-- The complete history up to this point consists of successful one-byte
+-- reads from stdin, in order, starting from the empty history.
+pub data Reading : List Exchange → List ℕ → Type 0 where
+  begin : Reading [] []
+  more : (before after : List Exchange) (bytes : List ℕ) (byte : ℕ)
+      → Reading before bytes
+      → (it : Reads 0 1 before after)
+      → it.call.result ≡ pos 1
+      → bytes_read it.call ≡ [ byte ]
+      → Reading after (bytes ++ [ byte ])
+
+-- EOF is mandatory for a possible grant. With at least 17 bytes, rejection
+-- is already certain and the program can stop reading immediately.
+abbrev pub Complete : List Exchange → List ℕ → Type 0
+Complete calls bytes =
+    ((before : List Exchange) × Reading before bytes
+      × (it : Reads 0 1 before calls) × (it.call.result ≡ pos 0))
+    ⊎ (Reading calls bytes × (17 ≤ length bytes))
+
+abbrev pub ReadError : List Exchange → Type 0
+ReadError calls =
+    (before : List Exchange) × (bytes : List ℕ) × Reading before bytes
+    × (it : Reads 0 1 before calls) × (code : ℕ) × (it.call.result ≡ negsuc code)
+
+abbrev pub Received : Option (List ℕ) → List Exchange → Type 0
+Received none calls = ReadError calls
+Received (some bytes) calls = Complete calls bytes
+
+abbrev pub Ready : List Exchange → ℕ → Type 0
+Ready calls byte = (bytes : List ℕ) × Complete calls bytes × Decision bytes byte
+
+-- This restriction holds at every call, even on runs that never exit.
+abbrev pub Checking : List Exchange → Type 0
+Checking calls =
+    ((before : List Exchange) × (bytes : List ℕ) × Reading before bytes × Reads 0 1 before calls)
+    ⊎ ((before : List Exchange) × (byte : ℕ) × Ready before byte × Writes 1 [ byte ] before calls)
+
+abbrev pub Exits : ℕ → List Exchange → Type 0
+Exits status calls =
+    ((status ≡ 1) × ReadError calls)
+    ⊎ ((before : List Exchange) × (byte : ℕ) × Ready before byte
+        × (it : Writes 1 [ byte ] before calls)
+        × (((status ≡ 0) × (it.call.result ≡ pos 1))
+          ⊎ ((status ≡ 1) × (count_of it.call ≡ 0))))

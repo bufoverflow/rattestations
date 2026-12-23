@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! One parent lease followed by one proposed child lease, then EOF.
+
+#![never_panics]
+
+use std::io;
+
+#[total]
+fn permissions(bytes: &[u8]) -> bool
+    requires { length bytes.now ≡ 16 }
+    ensures { result ≡ specs.permissions bytes.now }
+{
+    // Two independent bit sets, then one ordered file access level.
+    ((bytes[8] & bytes[0]) == bytes[8])
+        & ((bytes[9] & bytes[1]) == bytes[9])
+        & (bytes[2] <= 2)
+        & (bytes[10] <= bytes[2])
+}
+
+#[total]
+fn window(bytes: &[u8]) -> bool
+    requires { length bytes.now ≡ 16 }
+    ensures { result ≡ specs.window bytes.now }
+{
+    (bytes[3] <= bytes[11]) & (bytes[11] < bytes[12]) & (bytes[12] <= bytes[4])
+}
+
+#[total]
+fn resources(bytes: &[u8]) -> bool
+    requires { length bytes.now ≡ 16 }
+    ensures { result ≡ specs.resources bytes.now }
+{
+    (0 < bytes[13]) & (bytes[13] <= bytes[5])
+        & (0 < bytes[14]) & (bytes[14] <= bytes[6])
+        & (bytes[15] <= bytes[7])
+}
+
+#[total]
+fn decide(bytes: &[u8]) -> u8
+    ensures { result ≡ specs.answer bytes.now }
+{
+    if bytes.len() != 16 {
+        return b'0';
+    }
+    let allowed = permissions(bytes) & window(bytes) & resources(bytes);
+    if allowed { b'1' } else { b'0' }
+}
+
+// A seventeenth byte proves the request is oversized. Never wait for more.
+fn request() -> Option<Vec<u8>>
+    requires io { io.old ≡ [] }
+    always io { specs.Own specs.Checking io.log }
+    ensures io { specs.Received result io.new }
+{
+    let mut bytes = Vec::new();
+    while bytes.len() < 17 {
+        let mut buffer = [0; 1];
+        let Ok(count) = io::read(0, &mut buffer) else {
+            return None;
+        };
+        if count == 0 {
+            return Some(bytes);
+        }
+        bytes.push(buffer[0]);
+    }
+    Some(bytes)
+}
+
+fn reply(byte: u8) -> u8
+    requires io { specs.Ready io.old byte }
+    always io { specs.Own specs.Checking io.log }
+    ensures io { specs.Exits result io.new }
+{
+    let buffer = [byte; 1];
+    let Ok(count) = io::write(1, &buffer) else {
+        return 1;
+    };
+    if count == 0 {
+        return 1;
+    }
+    0
+}
+
+#[never_panics]
+fn main() -> u8
+    always io { specs.Own specs.Checking io.log }
+    ensures io { specs.Exits result (specs.all_calls io.log) }
+{
+    let Some(bytes) = request() else {
+        return 1;
+    };
+    let byte = decide(bytes.as_slice());
+    reply(byte)
+}

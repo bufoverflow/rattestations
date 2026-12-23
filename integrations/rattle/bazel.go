@@ -10,9 +10,11 @@ import (
 	"strings"
 )
 
-// The integration belongs to the verifier. Do not load it from a candidate.
+// The integration and local demo belong to the verifier. Do not load them
+// from a candidate. Bazel resolves the demo in the same package path as make.
 //
 //go:embed BUILD.bazel MODULE.bazel attestation.bzl attestation.py authorization.py
+//go:embed demos/delegate/BUILD.bazel demos/delegate/src demos/delegate/specs demos/delegate/proofs
 var integration embed.FS
 
 const submodule = "third_party/rattle"
@@ -61,6 +63,7 @@ func Build(workspace, target, scratch string, requireClaims bool) error {
 		"--output_base="+filepath.Join(scratch, "out"), "build",
 		"--define=checked=off", "--noremote_accept_cached", "--disk_cache=",
 		"--symlink_prefix="+filepath.Join(scratch, "bazel-"),
+		"--package_path=%workspace%:"+repo,
 		"--inject_repository=rattestations="+repo,
 		"--aspects="+aspects, "--output_groups="+groups, target)
 	cmd.Dir = workspace

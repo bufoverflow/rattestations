@@ -1,0 +1,87 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Attenuation
+pub mod Events
+mod Guarantee
+
+pub from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+from Prim.Native.Nat use ℕ
+from Rattle.delegate.crate.needs use main-needs, reply-needs, request-needs
+from Rattle.delegate.crate.proofs.Attenuation use correct
+from Rattle.delegate.crate.proofs.Events use failed, no_byte, ok, one, received
+from Rattle.delegate.specs use Reading, begin
+from Rattle.delegate.specs.Policy use Decision, answer
+from Rattle.std.specs.Lemmas.Claims use only_own
+from Rattle.std.specs.Lemmas.Io use count_is
+from Rattle.std.types use io-Errno
+from RattleGenerated.Prelude use Ok
+from RattleStatements.Proofs.OwnCalls use own_steps
+from std.Logic use inl, inr
+from std.Path use ap, refl, subst, sym, ◌∙◌
+
+abbrev errno : ℕ → io-Errno
+errno code = record { field-0 = code }
+
+pub request {𝓁} : request-needs {𝓁}
+request = record {
+  loop-bytes-init = λ known. rw (known.requires.io, known.new-bytes.ensures.value) begin;
+  read-count-requires = λ _. record { plain = tt; io = omega };
+  read-count-always = λ known. own_steps λ _ it. inl (_, _, known.loop-bytes.invariant, it);
+  returns-else-read = λ known.
+      let (it, _, decoded) = known.read-count.ensures.io in
+      let (code, failed_read) = failed errno it.call.result _ (sym decoded ∙ known.in-Err.is) in
+      record { plain = tt; io = (_, _, known.loop-bytes.invariant, it, code, failed_read) };
+  returns-then-count-eq0 = λ known.
+      let (it, _, decoded) = known.read-count.ensures.io in
+      let end = ok errno it.call.result 0 (sym decoded ∙ known.in-Ok.is ∙ ap Ok known.if-count-eq0.is) in
+      record { plain = tt; io = inl (_, known.loop-bytes.invariant, it, end) };
+  loop-bytes-preserved = λ known.
+      let (it, starts, decoded) = known.read-count.ensures.io in
+      let count = ok errno it.call.result _ (sym decoded ∙ known.in-Ok.is) in
+      let took = one it.call _ it.at_most count known.if-count-eq0.is in
+      subst (Reading known.read-count.io) (sym known.push.ensures.value)
+        (received known.borrow-read.new _ known.loop-bytes.invariant it starts took known.element-buffer.is);
+  returns = λ known. record { plain = tt; io = inr (known.loop-bytes.invariant, omega) };
+}
+
+pub reply {𝓁} : reply-needs {𝓁}
+reply = record {
+  write-count-requires = λ _. record { plain = tt; io = omega };
+  write-count-always = λ known. own_steps λ _ it. inr (_, _, known.requires.io, it);
+  returns-else-write = λ known.
+      let (it, decoded) = known.write-count.ensures.io in
+      let error = failed errno it.call.result _ (sym decoded ∙ known.in-Err.is) in
+      record { plain = tt; io = inr (_, _, known.requires.io, it, inr (refl, no_byte it.call error)) };
+  returns-then-count-eq0 = λ known.
+      let (it, decoded) = known.write-count.ensures.io in
+      let empty = ok errno it.call.result 0 (sym decoded ∙ known.in-Ok.is ∙ ap Ok known.if-count-eq0.is) in
+      record { plain = tt; io = inr (_, _, known.requires.io, it, inr (refl, count_is it.call 0 empty)) };
+  returns = λ known.
+      let (it, decoded) = known.write-count.ensures.io in
+      let count = ok errno it.call.result _ (sym decoded ∙ known.in-Ok.is) in
+      let sent = one it.call _ it.at_most count known.if-count-eq0.is in
+      record { plain = tt; io = inr (_, _, known.requires.io, it, inl (refl, sent)) };
+}
+
+pub main {𝓁} : main-needs {𝓁}
+main = record {
+  request-bytes-requires = λ _. record { plain = tt; io = refl };
+  request-bytes-always = λ _ _ checking. checking;
+  returns-else-request = λ known _ ends. rw (only_own ends) (record {
+    plain = tt;
+    io = inl (refl, rw known.in-None.is at known.request-bytes.ensures.io);
+  });
+  reply-requires = λ known.
+      let bytes = known.in-Some.field-0 in
+      let decided = known.decide-byte.ensures.value ∙ ap answer known.as_slice.ensures.value in
+      record {
+        plain = tt;
+        io = (bytes, rw known.in-Some.is at known.request-bytes.ensures.io,
+          subst (Decision bytes) (sym decided) (correct bytes));
+      };
+  reply-always = λ _ _ checking. checking;
+  returns = λ known _ ends. rw (only_own ends) (record { plain = tt; io = known.reply.ensures.io });
+}

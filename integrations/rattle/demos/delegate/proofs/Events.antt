@@ -1,0 +1,85 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The system call results that justify the three branches of a one-byte
+-- transfer. Keep the platform's errno representation out of the policy.
+from Prim.Native.Nat use ℕ, ◌≤◌
+from Rattle.delegate.specs use Complete, Exits, Reading, begin, more
+from Rattle.delegate.specs.Policy use Decision
+from Rattle.std.specs.System.Io use
+    Exchange, Reads, StartsWith, bytes_in, bytes_out, bytes_read, count_of, decode
+from Rattle.std.specs.Lemmas.Io use
+    append_nothing, count_is, read_adds_input, read_adds_no_output, write_adds_no_input,
+    write_adds_output
+from RattleGenerated.Prelude use Err, Ok, Result
+from RattleIntegers.Integer use negsuc, pos, ℤ
+from native.List use get_elem?, get_or, take
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr
+from std.Option use some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+mod _ {E : Type 0} (errno : ℕ → E) where
+  abbrev decoded : ℤ → Result ℕ E
+  decoded = decode Ok λ code. Err (errno code)
+
+  pub ok : (result : ℤ) (count : ℕ) → decoded result ≡ Ok count → result ≡ pos count
+  ok (pos n) count is = ap pos (cc only is)
+  ok (negsuc _) _ is = absurd (cc only is)
+
+  pub failed : (result : ℤ) (error : E)
+      → decoded result ≡ Err error → (code : ℕ) × (result ≡ negsuc code)
+  failed (pos _) _ is = absurd (cc only is)
+  failed (negsuc code) _ _ = (code, refl)
+
+pub one : (call : Exchange) (count : ℕ)
+    → count_of call ≤ 1 → call.result ≡ pos count → (count ≡ 0 → ⊥) → call.result ≡ pos 1
+one call count at_most is nonzero =
+    is ∙ ap pos (omega only (at_most, count_is call count is, nonzero))
+
+pub no_byte : (call : Exchange) → ((code : ℕ) × (call.result ≡ negsuc code)) → count_of call ≡ 0
+no_byte call (_, is) = ap (λ (r : ℤ). count_of (record call { result = r })) is
+
+first : (buffer : List ℕ) (byte : ℕ) → get_elem? buffer 0 ≡ some byte → take 1 buffer ≡ [ byte ]
+first [] _ is = absurd (cc only is)
+first (x ∷ _) byte is = let same : x ≡ byte = cc only is in λ i. [ same i ]
+
+pub received : {before after : List Exchange} {bytes : List ℕ} (buffer : List ℕ) (byte : ℕ)
+    → Reading before bytes
+    → (it : Reads 0 1 before after)
+    → StartsWith buffer it.call
+    → it.call.result ≡ pos 1
+    → get_elem? buffer 0 ≡ some byte
+    → Reading after (bytes ++ [ byte ])
+received buffer byte prior it starts is found =
+    more _ _ _ byte prior it is
+      (sym starts ∙ ap (λ n. take n buffer) (count_is it.call 1 is) ∙ first buffer byte found)
+
+-- Read the claim in terms of the bytes visible to the caller.
+abbrev Input : List Exchange → List ℕ → Type 0
+Input calls bytes = (bytes_in 0 calls ≡ bytes) × (bytes_out 1 calls ≡ [])
+
+reading : {calls : List Exchange} {bytes : List ℕ} → Reading calls bytes → Input calls bytes
+reading begin = (refl, refl)
+reading (more _ _ _ _ prior it _ same) =
+    let (input, output) = reading prior in
+    (read_adds_input it ∙ (λ i. input i ++ same i), read_adds_no_output it 1 ∙ ap (◌++ []) output)
+
+complete : {calls : List Exchange} {bytes : List ℕ} → Complete calls bytes → Input calls bytes
+complete (inr (prior, _)) = reading prior
+complete {bytes} (inl (_, prior, it, end)) =
+    let (input, output) = reading prior in
+    let empty : bytes_read it.call ≡ [] =
+      ap (λ n. take n (get_or it.call.received 0 [])) (count_is it.call 0 end) in
+    (read_adds_input it ∙ (λ i. input i ++ empty i) ∙ append_nothing bytes,
+      read_adds_no_output it 1 ∙ ap (◌++ []) output)
+
+pub decision_on_success : (calls : List Exchange) → Exits 0 calls
+    → (byte : ℕ) × (bytes_out 1 calls ≡ [ byte ]) × Decision (bytes_in 0 calls) byte
+decision_on_success _ (inl (bad, _)) = absurd (omega only bad)
+decision_on_success _ (inr (_, _, _, _, inr (bad, _))) = absurd (omega only bad)
+decision_on_success _ (inr (_, byte, (bytes, done, decision), it, inl (_, sent))) =
+    let (input, output) = complete done in
+    let read = write_adds_no_input it 0 ∙ ap (◌++ []) input ∙ append_nothing bytes in
+    let count = count_is it.call 1 sent in
+    (byte, write_adds_output it ∙ (λ i. output i ++ take (count i) [ byte ]),
+      subst (λ request. Decision request byte) (sym read) decision)

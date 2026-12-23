@@ -2,7 +2,7 @@
 
 This x86-64 Linux proof of concept binds a Rattle executable and its contracts to an AWS Nitro attestation.
 The verifier checks the proof and the signed measurements before it sends application input over TLS 1.3.
-The example uses [cat](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/tests/programs/cat/src/main.rt), whose contract describes its reads and writes.
+The example uses [cat](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/tests/programs/cat/src/main.rt), whose contract describes its reads and writes.
 
 ## What the verifier checks
 
@@ -21,7 +21,7 @@ It exports three files.
 | `cat.spec` (Φ) | Deterministic tar archive of the program sources with inline contracts and the files that Rattle reads for its specifications. |
 | `cat.proof.cert` | Deterministic tar archive of the program's AnTT proof sources and `verdict.json`, which names the target and hashes the ELF and Φ. |
 
-Rattle checks AnTT proofs as part of its [whole-program build](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/bazel/proofs.bzl).
+Rattle checks AnTT proofs as part of its [whole-program build](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/bazel/proofs.bzl).
 The certificate supplies the program's proof inputs. Replay also requires a trusted checkout with the dependencies and compiler.
 The verifier rebuilds the approved target with a fresh Bazel output base before it requests a short-lived quote.
 It compares the resulting artifacts with the local policy and the bytes from the enclave.
@@ -51,23 +51,24 @@ See [AWS document validation](https://docs.aws.amazon.com/enclaves/latest/user/v
 
 ## Portable certificates
 
-The pinned [Rattle checker](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/certificates/README.md) checks an approved claim and a complete set of AnTT modules.
-It runs [the rechecker](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/bootstrap/recheck/README.md) with both kernels inside Bubblewrap.
+The pinned [Rattle checker](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/certificates/README.md) checks an approved claim and a complete set of AnTT modules.
+It runs [the rechecker](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/bootstrap/recheck/README.md) with both kernels inside Bubblewrap.
 The small backend regenerates the executable from the proved intermediate representation. The verifier requires an exact byte match.
 The rechecker supports `Claim {0, 0}` and excludes async code, assembly functions and foreign functions.
 
 ### Prepare and export
 
 Initialize [the pinned fork](../README.md#build-a-proved-program) on both x86-64 Linux machines.
-Install Python 3.11 or newer, GNU utilities, Bash, Rust with the pinned toolchain and Bubblewrap with unprivileged user namespaces.
-Build the checker tools on both hosts. Reserve disk and memory for proof rechecking, and enforce an external resource limit.
+Install Python 3.11 or newer, GNU utilities including GNU Awk, Bash and Bubblewrap with unprivileged user namespaces.
+Use [the released AnTT tools](../README.md#install-the-released-toolchain) on both hosts or build them with the pinned Rust toolchain.
+Reserve disk and memory for proof rechecking, and enforce an external resource limit.
 
 ```sh
-make checker-tools
+make checker-tools    # Only if building the AnTT tools from source.
 make build
 ```
 
-Only the producer needs a bootstrapped Rattle compiler and Bazel. Install the AWS image tools from [the build instructions](#build-the-example) on that host.
+Only the producer needs the Rattle compiler and Bazel. Install the AWS image tools from [the build instructions](#build-the-example) on that host.
 Run the following commands from the repository root.
 
 ```sh
@@ -98,7 +99,7 @@ common=(-bundle build/portable -target //tests/programs/cat:cat
 cat cat.proposed.json
 ```
 
-Review the [approved claim](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/bootstrap/recheck/claims/cat.antt), its definitions, platform and grant before installation.
+Review the [approved claim](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/bootstrap/recheck/claims/cat.antt), its definitions, platform and grant before installation.
 Portable grants pin the claim manifest, Rattle revision and hashes of both local AnTT binaries.
 After updating the Rattle pin, review and reissue portable grants even if the checker code is unchanged.
 A grant issued for Bazel replay cannot authorize the portable path.
@@ -123,8 +124,7 @@ The verifier rejects `-workspace` with `-bundle`. It never falls back to replay 
 
 ## Build the example
 
-On the trusted x86-64-v3 Linux build host and verifier, [initialize the pinned dependency](../README.md#build-a-proved-program).
-Follow the [Rattle bootstrap instructions](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/README.md#building-from-source) in `third_party/rattle/rattle` on both.
+On the trusted x86-64-v3 Linux build host and verifier, [initialize the pinned dependency and install the compiler](../README.md#build-a-proved-program).
 Pin the checkout, compiler, Python 3, Go 1.26 or later, Bazel, AWS tools and kernel blobs across builds.
 Install `nitro-cli` and the [AWS EIF builder](https://github.com/aws/aws-nitro-enclaves-image-format/tree/v0.8.1/eif_build) on the build host.
 The builder accepts explicit ramdisks, which lets the packager fix every CPIO entry.
@@ -133,7 +133,7 @@ The builder accepts explicit ramdisks, which lets the packager fix every CPIO en
 cargo install --git https://github.com/aws/aws-nitro-enclaves-image-format --tag v0.8.1 eif_build
 ```
 
-Start at the repository root. The `checked=off` flag [disables imports of prechecked release results](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/bazel/checked.bzl).
+Start at the repository root. The `checked=off` flag [disables imports of prechecked release results](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/bazel/checked.bzl).
 Rattle checks the proofs locally.
 
 ```sh
@@ -191,7 +191,7 @@ The data owner can approve a property once and use it to decide which builds may
 The example grants `copy-stdin` to the `cat` crate. Each successful invocation sends one request.
 The verifier controls data release. It does not control who can connect to the relay.
 
-Review [the theorem](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/tests/programs/cat/proofs/Guarantee.antt) and [the I/O specification](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/tests/programs/cat/specs/Lib.antt).
+Review [the theorem](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/tests/programs/cat/proofs/Guarantee.antt) and [the I/O specification](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/tests/programs/cat/specs/Lib.antt).
 The theorem identifies the generated `main-guarantee` with the reviewed contract.
 
 The program may only read stdin and write stdout. Output follows the input in order, at most 4,096 bytes behind.
@@ -273,11 +273,11 @@ The verifier sends the raw nonce. The shim returns four frames in order, each wi
 TLS 1.3 then starts on the same stream. The request and response use the same length prefix inside TLS.
 The relay only copies bytes.
 
-The proof covers the Rattle child under its [machine assumptions](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/compiler/backend/refinement/README.md).
+The proof covers the Rattle child under its [machine assumptions](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/compiler/backend/refinement/README.md).
 The trusted base also includes Nitro, the kernel, AWS bootstrap, Go shim, verifier and build tools.
 Rattle assumes Linux 6.18 behavior. The [AWS x86-64 kernel configuration](https://github.com/aws/aws-nitro-enclaves-cli/blob/main/blobs/x86_64/bzImage.config) identifies Linux 4.14.256.
 Compatibility with that model remains an assumption for each kernel and processor.
-Review the [research preview's known holes](https://github.com/bufoverflow/rattle/blob/51079fcb101cdf3c41ac8574f17c741d974c81a8/rattle/docs/THREAT_MODEL.md) before you rely on the verdict.
+Review the [research preview's known holes](https://github.com/bufoverflow/rattle/blob/18a15e650a450f57bac0145cde74ff514463a1e9/rattle/docs/THREAT_MODEL.md) before you rely on the verdict.
 
 ## Local checks
 

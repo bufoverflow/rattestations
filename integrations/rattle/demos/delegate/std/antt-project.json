@@ -1,0 +1,16 @@
+{
+  "name": "DelegateStd",
+  "src": "../../../../../third_party/rattle/rattle/library/std/specs",
+  "mounts": {
+    "Rattle.std.specs": ".",
+    "RattleDenotation": "../../../../../third_party/rattle/rattle/logic/semantics/denotation",
+    "RattleDescriptions": "../../../../../third_party/rattle/rattle/logic/descriptions",
+    "RattleGenerated": "../../../../../third_party/rattle/rattle/logic/generated",
+    "RattleGuarantees": "../../../../../third_party/rattle/rattle/logic/guarantees",
+    "RattleIntegers": "../../../../../third_party/rattle/rattle/logic/semantics/integers",
+    "RattleLanguage": "../../../../../third_party/rattle/rattle/logic/semantics/language",
+    "std": "../../../../../third_party/rattle/antt/lib",
+    "native": "../../../../../third_party/rattle/antt/lib/native"
+  },
+  "native-extensions": ["nat", "char", "string"]
+}

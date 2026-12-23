@@ -25,21 +25,22 @@ func exampleClaims() map[string]string {
 	}
 }
 
-func exportCatClaims(t *testing.T, dependency string) map[string]string {
+func exportClaims(t *testing.T, dir, target, dependency string, extra ...string) map[string]string {
 	t.Helper()
-	output := filepath.Join(t.TempDir(), "cat.claims.json")
+	output := filepath.Join(t.TempDir(), "claims.json")
 	exporter, err := filepath.Abs("../../integrations/rattle/authorization.py")
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("python3", "-I", exporter, output,
-		"tests/programs/cat/specs/Lib.antt", "tests/programs/cat/proofs/Guarantee.antt",
-		"--trusted", dependency)
-	cmd.Dir = "../../third_party/rattle/rattle"
+	pkg, _, _ := strings.Cut(strings.TrimPrefix(target, "//"), ":")
+	args := []string{"-I", exporter, output, pkg + "/specs/Lib.antt", pkg + "/proofs/Guarantee.antt"}
+	args = append(args, extra...)
+	cmd := exec.Command("python3", append(args, "--trusted", dependency)...)
+	cmd.Dir = dir
 	if data, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("export claims: %v: %s", err, data)
 	}
-	claims, err := readClaims(output, cat)
+	claims, err := readClaims(output, target)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,11 +49,12 @@ func exportCatClaims(t *testing.T, dependency string) map[string]string {
 
 // Run the exporter on the real AnTT example if the submodule is available.
 func TestExportCatClaims(t *testing.T) {
-	if _, err := os.Stat("../../third_party/rattle/rattle/MODULE.bazel"); os.IsNotExist(err) {
+	const dir = "../../third_party/rattle/rattle"
+	if _, err := os.Stat(dir + "/MODULE.bazel"); os.IsNotExist(err) {
 		t.Skip("run git submodule update --init to test the upstream cat example")
 	}
-	claims := exportCatClaims(t, "library/std/specs/System/Io.antt")
-	other := exportCatClaims(t, "library/std/specs/Lemmas/Claims.antt")
+	claims := exportClaims(t, dir, cat, "library/std/specs/System/Io.antt")
+	other := exportClaims(t, dir, cat, "library/std/specs/Lemmas/Claims.antt")
 	if claims["@trusted-inputs"] == other["@trusted-inputs"] {
 		t.Fatal("different dependencies produced identical claims")
 	}
@@ -63,12 +65,34 @@ func TestExportCatClaims(t *testing.T) {
 	}
 }
 
-func TestProofAuthorization(t *testing.T) {
-	claims := exampleClaims()
+func exampleGrant(target, action string, claims map[string]string) (grant, nitro.Image) {
 	g := grant{
-		Version: 1, Action: "copy-stdin", Program: cat, Claims: claims,
+		Version: 1, Action: action, Program: target, Claims: claims,
 		PCR1: strings.Repeat("11", 48), Shim: strings.Repeat("aa", 48), PCR8: "any",
 	}
+	return g, nitro.Image{ShimSHA384: g.Shim, Measurements: map[string]string{
+		"PCR0": strings.Repeat("20", 48), "PCR1": g.PCR1, "PCR2": strings.Repeat("22", 48),
+	}}
+}
+
+func TestExportDelegateClaims(t *testing.T) {
+	const target = "//demos/delegate:delegate"
+	const policy = "demos/delegate/specs/Policy.antt"
+	claims := exportClaims(t, "../../integrations/rattle", target, "attestation.bzl", policy)
+	g, image := exampleGrant(target, "check-delegation", claims)
+	if _, err := g.authorize(claims, image); err != nil {
+		t.Fatal(err)
+	}
+	altered := maps.Clone(claims)
+	delete(altered, policy)
+	if _, err := g.authorize(altered, image); err == nil {
+		t.Fatal("accepted a build without the approved delegation policy")
+	}
+}
+
+func TestProofAuthorization(t *testing.T) {
+	claims := exampleClaims()
+	g, image := exampleGrant(cat, "copy-stdin", claims)
 	data, err := json.Marshal(g)
 	if err != nil {
 		t.Fatal(err)
@@ -77,9 +101,6 @@ func TestProofAuthorization(t *testing.T) {
 	if err := os.WriteFile(file, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	image := nitro.Image{ShimSHA384: g.Shim, Measurements: map[string]string{
-		"PCR0": strings.Repeat("20", 48), "PCR1": g.PCR1, "PCR2": strings.Repeat("22", 48),
-	}}
 	if _, err := g.authorize(claims, image); err != nil {
 		t.Fatal(err)
 	}

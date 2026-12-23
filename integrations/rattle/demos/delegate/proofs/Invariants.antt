@@ -1,0 +1,10 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.delegate.crate.given use request-given
+from Rattle.delegate.specs use Reading
+
+abbrev pub request {𝓁} : request-given {𝓁, _}
+request = record { loop-bytes = λ now. Reading now.io.now now.bytes }

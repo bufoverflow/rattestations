@@ -1,0 +1,13 @@
+{
+  "name": "Delegate",
+  "src": ".",
+  "mounts": {
+    "Rattle.delegate": ".",
+    "Rattle.std.specs": "std",
+    "RattleGenerated": "../../../../third_party/rattle/rattle/logic/generated",
+    "RattleIntegers": "../../../../third_party/rattle/rattle/logic/semantics/integers",
+    "std": "../../../../third_party/rattle/antt/lib",
+    "native": "../../../../third_party/rattle/antt/lib/native"
+  },
+  "native-extensions": ["nat", "char", "string"]
+}

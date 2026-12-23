@@ -8,6 +8,33 @@ import (
 	"testing"
 )
 
+// Exercise replay from a workspace that has no demo package of its own.
+// A stand-in for Bazel checks the files on the supplied package path.
+func TestReplayDelegate(t *testing.T) {
+	bin := t.TempDir()
+	const probe = `#!/bin/sh
+set -eu
+for arg do
+    case "$arg" in
+        --package_path=%workspace%:*) root=${arg#*:} ;;
+        --inject_repository=rattestations=*) repo=${arg#--inject_repository=rattestations=} ;;
+    esac
+done
+test "$root" = "$repo"
+cd "$root/demos/delegate"
+for file in BUILD.bazel src/main.rt specs/Lib.antt proofs/Lib.antt proofs/Guarantee.antt; do
+    test -s "$file"
+done
+`
+	if err := os.WriteFile(filepath.Join(bin, "bazel"), []byte(probe), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	if err := Build(t.TempDir(), "//demos/delegate:delegate", t.TempDir(), true); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Construct a local gitlink. No compiler, GitHub connection or submodule
 // download is required to exercise the revision and cleanliness checks.
 func TestPinnedWorkspace(t *testing.T) {

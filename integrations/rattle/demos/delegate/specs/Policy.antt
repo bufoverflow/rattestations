@@ -1,0 +1,56 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+from Prim.Native.Nat use bit_and, ℕ, ◌<◌, ◌≤◌
+from native.Bits use test_bit
+from native.Bool use eqb, leb, ltb
+from native.List use get_or, length
+from std.Bool use Bool, cond, true, ◌&&◌
+from std.List use List
+from std.Logic use ◌⊎◌
+from std.Path use ◌≡◌
+
+-- A permission is a named bit. Numeric ordering would permit replacing one
+-- secret or service with a different one.
+abbrev pub Subset : (child parent : ℕ) → Type 0
+Subset child parent = (i : ℕ) → test_bit child i ≡ true → test_bit parent i ≡ true
+
+mod _ (bytes : List ℕ) where
+  abbrev field : ℕ → ℕ
+  field i = get_or bytes i 0
+
+  -- The first eight bytes are the parent's limits. The next eight describe
+  -- the child in the same order. All counts are literal, including zero.
+  abbrev pub Allowed : Type 0
+  Allowed =
+      (length bytes ≡ 16)
+      × Subset (field 8) (field 0)
+      × Subset (field 9) (field 1)
+      × (field 2 ≤ 2) × (field 10 ≤ field 2)
+      × (field 3 ≤ field 11) × (field 11 < field 12) × (field 12 ≤ field 4)
+      × (0 < field 13) × (field 13 ≤ field 5)
+      × (0 < field 14) × (field 14 ≤ field 6)
+      × (field 15 ≤ field 7)
+
+  abbrev pub Decision : ℕ → Type 0
+  Decision byte = ((byte ≡ 49) × Allowed) ⊎ ((byte ≡ 48) × (¬ Allowed))
+
+  -- Executable tests. Attenuation.antt relates them to the property above.
+  abbrev pub permissions : Bool
+  permissions =
+      ((eqb (bit_and (field 8) (field 0)) (field 8)
+          && eqb (bit_and (field 9) (field 1)) (field 9))
+        && leb (field 2) 2)
+      && leb (field 10) (field 2)
+
+  abbrev pub window : Bool
+  window = (leb (field 3) (field 11) && ltb (field 11) (field 12)) && leb (field 12) (field 4)
+
+  abbrev pub resources : Bool
+  resources =
+      (((ltb 0 (field 13) && leb (field 13) (field 5)) && ltb 0 (field 14))
+          && leb (field 14) (field 6))
+      && leb (field 15) (field 7)
+
+  abbrev pub answer : ℕ
+  answer = cond (eqb (length bytes) 16)
+      (cond ((permissions && window) && resources) 49 48) 48
